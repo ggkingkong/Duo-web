@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Duos</title>
+<meta name="theme-color" content="#2b7de9">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Duos">
+<link rel="apple-touch-icon" href="duos-icone-180.png">
+<link rel="icon" type="image/png" href="duos-icone-180.png">
+<link rel="manifest" href="duos.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE joyeux, net, pour 8-12 ans : gros boutons, peu de texte
+   IDEA une feuille de jeu posée sur un ciel bleu, on y trace au feutre
+   PICTURE le plateau lui-même : objets dans des pastilles, traits de couleur à main levée
+   COLOUR and TYPE bleu ciel franc, plateau blanc, jaune pour les étoiles ; Baloo 2
+   LAYOUT écran niveaux en grille, écran jeu = barre + plateau plein écran */
+:root{--sky:#2b7de9;--sky2:#1f63c4;--paper:#fff;--ink:#16243a;--mut:#5d6b80;--star:#ffc83d;--bad:#e5484d;--ok:#2fa36b}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:var(--sky);color:#fff;font:17px/1.4 "Baloo 2",system-ui,sans-serif;overflow-x:clip;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.view{display:none}.view.on{display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#intro{position:fixed;inset:0;z-index:20;background:var(--sky);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:24px;text-align:center;transition:opacity .5s}
+#intro.out{opacity:0;pointer-events:none}
+#intro svg{width:min(52vw,220px);height:auto;overflow:visible}
+#intro .cv{stroke-dasharray:1;stroke-dashoffset:1;animation:draw .9s .55s ease-in-out forwards}
+#intro .d1,#intro .d2{transform-box:fill-box;transform-origin:center;transform:scale(0);animation:dot .45s cubic-bezier(.2,1.6,.4,1) forwards}
+#intro .d1{animation-delay:.1s}#intro .d2{animation-delay:1.35s}
+#intro h1{margin:14px 0 0;font-size:72px;line-height:1;font-weight:800;opacity:0;animation:rise .5s 1.6s cubic-bezier(.2,1.4,.4,1) forwards}
+#intro p{margin:6px 0 0;font-size:19px;opacity:0;animation:fade .6s 2.05s forwards}
+#intro p b{font-weight:800;color:var(--star)}
+#intro small{position:absolute;bottom:calc(24px + env(safe-area-inset-bottom));opacity:0;animation:fade .5s 2.6s forwards;font-size:14px}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes dot{to{transform:scale(1)}}
+@keyframes rise{from{opacity:0;transform:translateY(24px) scale(.8)}to{opacity:1;transform:none}}
+@keyframes fade{to{opacity:.95}}
+</style>
+<div id="intro" aria-label="Duos, un jeu inventé par Gilles Garnier">
+  <svg viewBox="0 0 54 54" aria-hidden="true"><path class="cv" pathLength="1" d="M12 40 C 10 18, 44 36, 42 14" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><circle class="d1" cx="12" cy="40" r="7.5" fill="#ffc83d" stroke="#fff" stroke-width="2"/><circle class="d2" cx="42" cy="14" r="7.5" fill="#ff6b5a" stroke="#fff" stroke-width="2"/></svg>
+  <h1>Duos</h1>
+  <p>Un jeu inventé par <b>Gilles Garnier</b></p>
+  <small>Touche l'écran pour commencer</small>
+</div>
+
+<style>
+#home{padding:calc(18px + env(safe-area-inset-top)) max(16px,4vw) calc(24px + env(safe-area-inset-bottom));max-width:620px;margin:0 auto}
+.logo{display:flex;align-items:center;gap:12px}
+.logo h1{font-size:46px;line-height:1;margin:0;font-weight:800;letter-spacing:.5px}
+.tot{margin-left:auto;background:rgb(0 0 0/.18);border-radius:999px;padding:6px 14px;font-weight:700;font-size:18px;white-space:nowrap}
+.tot b{color:var(--star)}
+.how{margin:10px 0 18px;font-size:17px;opacity:.95}
+.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.lv{aspect-ratio:1/1.05;border-radius:18px;background:var(--paper);color:var(--ink);display:grid;place-items:center;align-content:center;gap:0;box-shadow:0 4px 0 var(--sky2);font-weight:800;font-size:24px;line-height:1}
+.lv small{font-size:13px;color:var(--star);letter-spacing:1px;margin-top:4px;-webkit-text-stroke:.4px #c48d00}
+.lv small i{font-style:normal;color:#d6dde8;-webkit-text-stroke:0}
+.lv.lock{background:rgb(255 255 255/.22);color:rgb(255 255 255/.75);box-shadow:none}
+.lv.next{outline:3px solid var(--star);outline-offset:2px}
+.credit{margin:-8px 0 16px;font-size:15px;opacity:.85}.credit b{font-weight:800}
+.world h2{margin:22px 0 2px;font-size:24px;line-height:1.1;font-weight:800}.world p{margin:0 0 10px;font-size:15px;opacity:.9}
+.world.w2 .lv:not(.lock){background:#fff7dc}
+.reset{margin-top:26px;background:transparent;color:rgb(255 255 255/.8);font-size:15px;text-decoration:underline;min-height:44px}
+</style>
+<section class="view" id="home" aria-label="Niveaux">
+  <div class="logo">
+    <svg width="54" height="54" viewBox="0 0 54 54" aria-hidden="true"><path d="M12 40 C 10 18, 44 36, 42 14" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="12" cy="40" r="8" fill="#ffc83d"/><circle cx="42" cy="14" r="8" fill="#ff6b5a"/></svg>
+    <h1>Duos</h1>
+    <span class="tot"><b>★</b> <span id="tot">0</span> / 240</span>
+  </div>
+  <p class="how">Trouve les objets qui vont ensemble et relie-les avec ton doigt… sans jamais croiser les traits ! Touche un objet déjà relié pour effacer son trait.</p>
+  <p class="credit">Un jeu inventé par <b>Gilles Garnier</b></p>
+  <div id="worlds"></div>
+  <button class="reset" id="reset">Recommencer depuis le début</button>
+</section>
+
+<style>
+#game{height:100dvh;display:none;flex-direction:column;padding:calc(8px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom))}
+#game.on{display:flex}
+.bar{display:flex;align-items:center;gap:8px;min-height:52px}
+.back{background:rgb(0 0 0/.18);border-radius:14px;min-height:46px;padding:0 14px;font-weight:700;display:flex;align-items:center;gap:6px}
+.lvl{font-weight:800;font-size:22px;margin-left:4px}
+.st{margin-left:auto;font-size:26px;letter-spacing:2px;color:var(--star);-webkit-text-stroke:.6px #c48d00;white-space:nowrap}
+.st i{font-style:normal;color:rgb(255 255 255/.35);-webkit-text-stroke:0}
+.board{flex:1;min-height:0;position:relative;margin-top:6px}
+#svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.tools{display:flex;gap:10px;margin-top:10px}
+.tools button{flex:1;min-height:50px;border-radius:16px;background:rgb(0 0 0/.18);font-weight:700;font-size:18px}
+.obj circle{fill:#f4f7fb;stroke:#d4dbe6;stroke-width:5}
+.obj.on circle{stroke-width:9}
+.obj .em{font-size:74px;font-family:"Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji",sans-serif}
+.obj .lab{font:700 32px "Baloo 2",system-ui,sans-serif;fill:var(--ink);paint-order:stroke;stroke:#fff;stroke-width:9px;stroke-linejoin:round}
+.obj .q{font:800 76px "Baloo 2",system-ui,sans-serif;fill:#8ea3c2;opacity:0}
+.obj .em,.obj .lab,.obj .q{transition:opacity .4s}
+#svg.hid .obj:not(.on):not(.peek) .em,#svg.hid .obj:not(.on):not(.peek) .lab{opacity:0}
+#svg.hid .obj:not(.on):not(.peek) .q{opacity:1}
+#svg.hid .obj:not(.on):not(.peek) circle{fill:#e6eef9;stroke:#c3d0e3}
+#ready{background:var(--star)!important;color:var(--ink);box-shadow:0 4px 0 #c48d00}
+.obj.hint circle{animation:hint .6s ease-in-out 4 alternate}
+@keyframes hint{to{stroke:var(--star);stroke-width:16px;fill:#fff4cf}}
+.ln{fill:none;stroke-width:15;stroke-linecap:round;stroke-linejoin:round}
+.ln.bad{stroke:var(--bad)!important;stroke-dasharray:4 22}
+.ln.fade{opacity:0;transition:opacity .45s}
+#toast{position:absolute;left:50%;top:10px;transform:translate(-50%,-8px);background:var(--ink);color:#fff;border-radius:14px;padding:8px 14px;font-weight:700;font-size:16px;max-width:92%;text-align:center;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#toast.bad{background:var(--bad)}
+</style>
+<section class="view" id="game" aria-label="Partie">
+  <div class="bar">
+    <button class="back" id="back" aria-label="Retour aux niveaux"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>Niveaux</button>
+    <span class="lvl" id="lvl">Niveau 1</span>
+    <span class="st" id="st" aria-label="Étoiles possibles"></span>
+  </div>
+  <div class="board">
+    <svg id="svg" viewBox="0 0 1000 1550" role="img" aria-label="Plateau de jeu">
+      <rect x="6" y="6" width="988" height="1538" rx="46" fill="#fff"/>
+      <g id="lines"></g><path id="cur" class="ln"/><g id="objs"></g>
+    </svg>
+    <div id="toast" role="status"></div>
+  </div>
+  <div class="tools">
+    <button id="ready" hidden></button>
+    <button id="hintb">Indice</button>
+    <button id="clear">Tout effacer</button>
+  </div>
+</section>
+
+<style>
+#win{position:fixed;inset:0;background:rgb(10 30 60/.55);display:none;align-items:center;justify-content:center;padding:20px;z-index:9}
+#win.on{display:flex}
+.card{background:#fff;color:var(--ink);border-radius:28px;padding:26px 22px 22px;width:100%;max-width:380px;text-align:center;animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
+.card h2{font-size:40px;line-height:1;margin:0 0 6px;font-weight:800;color:var(--sky)}
+.card p{margin:0 0 6px;color:var(--mut)}
+.big{font-size:60px;letter-spacing:6px;color:var(--star);-webkit-text-stroke:1px #c48d00;line-height:1.2}
+.big i{font-style:normal;color:#dfe5ee;-webkit-text-stroke:0}
+.big span{display:inline-block;animation:pop .4s backwards}
+.card .acts{display:grid;gap:10px;margin-top:16px}
+.card button{min-height:54px;border-radius:16px;font-weight:800;font-size:19px;background:#eef3fa;color:var(--ink)}
+.card button.p{background:var(--sky);color:#fff;box-shadow:0 4px 0 var(--sky2)}
+@keyframes pop{from{transform:scale(.4);opacity:0}}
+</style>
+<div id="win" role="dialog" aria-modal="true" aria-labelledby="wt">
+  <div class="card">
+    <h2 id="wt">Bravo !</h2>
+    <div class="big" id="wst"></div>
+    <p id="wmsg"></p>
+    <div class="acts"><button class="p" id="wnext">Niveau suivant</button><button id="wagain">Rejouer</button><button id="wlist">Niveaux</button></div>
+  </div>
+</div>
+
+<script>
+{
+/* ---------- les duos : emoji, nom, emoji, nom, famille (jamais deux de la même famille dans un niveau) ---------- */
+const PAIRS=[
+["🥄","cuillère","🍴","fourchette","cuisine"],["🎿","skis","❄️","flocon","hiver"],["⛄","bonhomme","🧣","écharpe","hiver"],
+["🐝","abeille","🍯","miel","miel"],["🐄","vache","🥛","lait","ferme"],["🐔","poule","🥚","œuf","ferme"],["🐑","mouton","🧶","laine","ferme"],
+["🔑","clé","🔒","cadenas","serrure"],["🌧️","pluie","☂️","parapluie","meteo"],["☀️","soleil","🕶️","lunettes","ete"],
+["⚽","ballon","🥅","but","sport"],["🎣","canne à pêche","🐟","poisson","mer"],["🐶","chien","🦴","os","animal"],
+["🐱","chat","🐭","souris","animal"],["🐰","lapin","🥕","carotte","potager"],["🐒","singe","🍌","banane","jungle"],
+["✉️","lettre","📮","boîte aux lettres","poste"],["✏️","crayon","📓","cahier","ecole"],["🎂","gâteau","🕯️","bougie","fete"],
+["🎁","cadeau","🎄","sapin","noel"],["🎃","citrouille","👻","fantôme","halloween"],["🌙","lune","⭐","étoile","ciel"],
+["🚀","fusée","🪐","planète","ciel"],["🚗","voiture","⛽","essence","route"],["✈️","avion","🧳","valise","voyage"],
+["🌊","vague","🏄","surfeur","mer"],["🥞","crêpe","🍓","fraise","dessert"],["🎹","piano","🎼","partition","musique"],
+["📷","appareil photo","🖼️","cadre","art"],["🔨","marteau","🧰","boîte à outils","outils"],["🔥","feu","🧯","extincteur","feu"],
+["🍕","pizza","🧀","fromage","repas"],["🐧","manchot","🧊","glaçon","froid"],["🐼","panda","🎋","bambou","bambou"],
+["🦁","lion","👑","couronne","roi"],["🕷️","araignée","🕸️","toile","insecte"],["🐿️","écureuil","🌰","châtaigne","foret"],
+["🏰","château","🐉","dragon","conte"],["🧸","nounours","🛏️","lit","dodo"],["💡","ampoule","🔌","prise","elec"],
+["🧽","éponge","🧼","savon","bain"],["🍿","pop-corn","🎬","cinéma","cine"],["🧲","aimant","📎","trombone","aimant"],
+["🍦","glace","🏖️","plage","ete"],["🎲","dé","♟️","pion","jeux"],["🐸","grenouille","🦟","moustique","mare"],
+["🦉","hibou","🌲","forêt","foret"],["🥐","croissant","☕","café","matin"],["🎸","guitare","🎤","micro","musique"],["🚂","train","🛤️","rails","route"],
+["🍎","pomme","🌳","pommier","verger"],["🐌","escargot","🥬","salade","potager"],["🦊","renard","🐓","coq","ferme"],
+["🐴","cheval","🌾","foin","potager"],["🐘","éléphant","🥜","cacahuète","jungle"],["🤡","clown","🎪","chapiteau","cirque"],
+["🐙","pieuvre","🐚","coquillage","mer"],["🦇","chauve-souris","🧛","vampire","halloween"],["👟","basket","🧦","chaussette","habits"],
+["📖","livre","🔖","marque-page","ecole"],["🚲","vélo","⛑️","casque","velo"],["⛵","voilier","⚓","ancre","mer"],
+["🏹","arc","🎯","cible","tir"],["🥁","tambour","🥢","baguettes","musique"],["🌵","cactus","🏜️","désert","desert"],
+["🍝","spaghetti","🍅","tomate","repas"],["⏰","réveil","🌅","lever du soleil","matin"],["🦄","licorne","✨","magie","conte"],
+["🧙","sorcier","🧹","balai","halloween"],["🦖","dinosaure","🌋","volcan","dino"],["🐞","coccinelle","🍀","trèfle","jardin"],
+["🚑","ambulance","🏥","hôpital","sante"],["🚓","voiture de police","👮","policier","police"],["🚌","bus","🚏","arrêt de bus","route"],
+["🎮","manette","📺","télé","cine"],["📱","téléphone","🔋","batterie","elec"],["🍄","champignon","🧺","panier","foret"],
+["🎅","Père Noël","🦌","renne","noel"],["🎈","ballon","🎉","confettis","fete"],["🛷","luge","🏔️","montagne","hiver"],
+["🚜","tracteur","🌽","maïs","ferme"],["🖌️","pinceau","🎨","palette","art"],["🧭","boussole","🗺️","carte","voyage"]];
+const COLORS=['#0090ff','#12a594','#f76b15','#8e4ec6','#d6409f','#46a758','#ab6400','#00a2c7'];
+const W=1000,H=1550,R=66,NL=80,NW=40,KEY='duos.v1';
+const base=L=>((L-1)%NW)+1,isMem=L=>L>NW;
+const $=s=>document.querySelector(s);
+const NS='http://www.w3.org/2000/svg';
+
+/* ---------- progression ---------- */
+let P={stars:{}};
+try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.stars)P=j}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}};
+const best=L=>P.stars[L]||0;
+const unlocked=L=>L===1||best(L-1)>0;
+const total=()=>Object.values(P.stars).reduce((a,b)=>a+b,0);
+const starTxt=(n,max=3)=>'★'.repeat(n)+'<i>'+'★'.repeat(max-n)+'</i>';
+
+/* ---------- fabrication des niveaux (toujours les mêmes pour un numéro donné) ---------- */
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shuffle(a,r){for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const orient=(p,q,s)=>Math.sign((q.x-p.x)*(s.y-p.y)-(q.y-p.y)*(s.x-p.x));
+const cross=(a,b,c,d)=>orient(a,b,c)*orient(a,b,d)<0&&orient(c,d,a)*orient(c,d,b)<0;
+const nPairs=L=>Math.min(8,2+Math.floor((base(L)-1)/5));
+function place(m,r){const M=R+50,pts=[];
+  for(let k=0;k<m;k++){let ok=false;
+    for(let a=0;a<300&&!ok;a++){const p={x:M+r()*(W-2*M),y:M+r()*(H-2*M-46)};
+      if(pts.every(q=>Math.hypot(p.x-q.x,p.y-q.y)>=2*R+(m>12?70:95))){pts.push(p);ok=true}}
+    if(!ok)return null}
+  return pts}
+const cache={};
+function level(L){if(cache[L])return cache[L];
+  const r=rng(L*7919+13),n=nPairs(L),used=new Set(),sel=[];
+  for(const i of shuffle([...PAIRS.keys()].slice(0,isMem(L)?PAIRS.length:50),r)){if(used.has(PAIRS[i][4]))continue;used.add(PAIRS[i][4]);sel.push(i);if(sel.length===n)break}
+  const k=(base(L)-1)%5,target=Math.min(Math.round(k*n/3),n*(n-1)/2);
+  let bestPts=null,bs=1e9;
+  for(let t=0;t<600;t++){const pts=place(2*n,r);if(!pts)continue;let c=0;
+    for(let a=0;a<n;a++)for(let b=a+1;b<n;b++)if(cross(pts[2*a],pts[2*a+1],pts[2*b],pts[2*b+1]))c++;
+    const sc=Math.abs(c-target)+(c<target?.5:0);if(sc<bs){bs=sc;bestPts=pts;if(sc===0)break}}
+  const objs=[];sel.forEach((pi,k2)=>{const d=PAIRS[pi];
+    objs.push({id:2*k2,e:d[0],name:d[1],pair:k2,...bestPts[2*k2]},{id:2*k2+1,e:d[2],name:d[3],pair:k2,...bestPts[2*k2+1]})});
+  return cache[L]={n,objs}}
+
+/* ---------- écran des niveaux ---------- */
+function renderHome(){
+  $('#tot').textContent=total();
+  let next=0;for(let L=1;L<=NL;L++)if(unlocked(L)&&!best(L)){next=L;break}
+  const btn=L=>{const u=unlocked(L);
+    return `<button class="lv${u?'':' lock'}${L===next?' next':''}" data-l="${L}" ${u?'':'disabled'} aria-label="Niveau ${L}${u?', '+best(L)+' étoiles':', verrouillé'}">${u?L:'🔒'}${u?`<small>${starTxt(best(L))}</small>`:''}</button>`};
+  const range=(a,b)=>Array.from({length:b-a+1},(_,i)=>btn(a+i)).join('');
+  $('#worlds').innerHTML=`<section class="world"><h2>Monde 1 · Classique</h2><p>Relie les duos sans croiser les traits.</p><div class="grid">${range(1,NW)}</div></section>
+  <section class="world w2"><h2>Monde 2 · Mémoire</h2><p>Regarde bien… puis les objets se cachent ! Retiens où ils sont.</p><div class="grid">${range(NW+1,NL)}</div></section>`;
+  const nx=document.querySelector('.lv.next');if(nx&&nx.dataset.l>NW&&!renderHome.done){renderHome.done=1;setTimeout(()=>nx.scrollIntoView({block:'center'}),50)}}
+$('#worlds').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b&&!b.disabled)location.hash='n'+b.dataset.l});
+let rArm=0;
+$('#reset').addEventListener('click',()=>{const b=$('#reset');
+  if(!rArm){b.textContent='Sûr ? Appuie encore pour tout effacer';rArm=setTimeout(()=>{rArm=0;b.textContent='Recommencer depuis le début'},4000);return}
+  clearTimeout(rArm);rArm=0;b.textContent='Recommencer depuis le début';P={stars:{}};save();renderHome()});
+
+/* ---------- partie ---------- */
+let G=null;
+const svg=$('#svg');
+function start(L){const lv=level(L);
+  G={L,lv,links:[],errors:0,cur:null,tap:null};
+  $('#lvl').textContent='Niveau '+L;
+  $('#lines').innerHTML='';$('#cur').setAttribute('d','');
+  $('#objs').innerHTML=lv.objs.map(o=>`<g class="obj" id="o${o.id}" transform="translate(${o.x.toFixed(1)} ${o.y.toFixed(1)})"><circle r="${R}"/><text class="em" text-anchor="middle" y="26">${o.e}</text><text class="lab" text-anchor="middle" y="${R+40}">${o.name}</text><text class="q" text-anchor="middle" y="25">?</text></g>`).join('');
+  stars();hideWin();
+  svg.classList.remove('hid');clearInterval(lookT);
+  if(isMem(L)){G.phase='look';let left=Math.round(3+1.4*lv.n);
+    $('#hintb').hidden=$('#clear').hidden=true;const rb=$('#ready');rb.hidden=false;
+    const tick=()=>{rb.textContent=`Retiens bien… je suis prêt (${left})`;if(left--<=0)play()};tick();lookT=setInterval(tick,1000)}
+  else play()}
+let lookT=0;
+function play(){clearInterval(lookT);if(!G)return;G.phase='play';$('#ready').hidden=true;$('#hintb').hidden=$('#clear').hidden=false;
+  if(isMem(G.L)){svg.classList.add('hid');toast('À toi ! Les objets sont cachés')}}
+function peek(list,ms){for(const o of list){const g=document.getElementById('o'+o.id);g.classList.add('peek');clearTimeout(g._pk);g._pk=setTimeout(()=>g.classList.remove('peek'),ms)}}
+$('#ready').addEventListener('click',play);
+const curStars=()=>G.errors===0?3:G.errors<=2?2:1;
+function stars(){$('#st').innerHTML=starTxt(curStars())}
+function toSvg(e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());return {x:q.x,y:q.y}}
+function hit(p,pad=18){let b=null,bd=1e9;for(const o of G.lv.objs){const d=Math.hypot(p.x-o.x,p.y-o.y);if(d<R+pad&&d<bd){bd=d;b=o}}return b}
+const linkOf=o=>G.links.find(l=>l.a===o||l.b===o);
+const pathD=pts=>pts.map((p,i)=>(i?'L':'M')+p.x.toFixed(1)+' '+p.y.toFixed(1)).join('');
+function crossesLinks(a,b){for(const l of G.links){const s=l.pts;for(let i=1;i<s.length;i++)if(cross(a,b,s[i-1],s[i]))return true}return false}
+let toastT=0;
+function toast(msg,bad){const t=$('#toast');t.textContent=msg;t.className='on'+(bad?' bad':'');clearTimeout(toastT);toastT=setTimeout(()=>t.className='',2200)}
+function drawLinks(){
+  $('#lines').innerHTML=G.links.map(l=>`<path class="ln" d="${pathD(l.pts)}" stroke="${l.c}"/>`).join('');
+  for(const o of G.lv.objs){const g=document.getElementById('o'+o.id),l=linkOf(o);g.classList.toggle('on',!!l);g.querySelector('circle').style.stroke=l?l.c:''}}
+
+/* sons doux */
+let AC=null;
+function beep(ok){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime;
+  (ok?[660,880]:[220,180]).forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=ok?'sine':'triangle';o.frequency.value=f;
+    g.gain.setValueAtTime(0,t+i*.09);g.gain.linearRampToValueAtTime(.18,t+i*.09+.02);g.gain.exponentialRampToValueAtTime(.001,t+i*.09+.22);
+    o.connect(g).connect(AC.destination);o.start(t+i*.09);o.stop(t+i*.09+.25)})}catch(e){}}
+
+function fail(msg,show){G.errors++;stars();beep(false);toast(msg,true);if(show&&isMem(G.L))peek(show,1300);
+  const c=$('#cur');c.classList.add('bad');setTimeout(()=>c.classList.add('fade'),250);
+  setTimeout(()=>{c.setAttribute('d','');c.classList.remove('bad','fade')},700)}
+
+svg.addEventListener('pointerdown',e=>{if(!G||G.cur||G.phase!=='play')return;const p=toSvg(e),o=hit(p);if(!o)return;
+  e.preventDefault();try{svg.setPointerCapture(e.pointerId)}catch(_){}
+  if(linkOf(o)){G.tap={o,x:p.x,y:p.y};return}
+  G.cur={from:o,pts:[{x:o.x,y:o.y}],bad:'',inside:null};const c=$('#cur');c.classList.remove('bad','fade');c.style.stroke=COLORS[o.pair%COLORS.length]});
+svg.addEventListener('pointermove',e=>{if(!G)return;const p=toSvg(e);
+  if(G.tap){if(Math.hypot(p.x-G.tap.x,p.y-G.tap.y)>30)G.tap=null;return}
+  const C=G.cur;if(!C)return;const last=C.pts[C.pts.length-1];if(Math.hypot(p.x-last.x,p.y-last.y)<9)return;
+  p.x=Math.max(10,Math.min(W-10,p.x));p.y=Math.max(10,Math.min(H-10,p.y));
+  if(!C.bad&&crossesLinks(last,p))C.bad='Les traits ne doivent pas se croiser !';
+  const inO=G.lv.objs.find(o=>o!==C.from&&Math.hypot(p.x-o.x,p.y-o.y)<R-6);
+  if(C.inside&&inO!==C.inside&&!C.bad)C.bad='Le trait ne doit pas passer sur un objet !';
+  C.inside=inO||null;
+  C.pts.push(p);const c=$('#cur');c.setAttribute('d',pathD(C.pts));c.classList.toggle('bad',!!C.bad)});
+function end(e){if(!G)return;
+  if(G.tap){const l=linkOf(G.tap.o);G.tap=null;if(l){G.links=G.links.filter(x=>x!==l);drawLinks();toast('Trait effacé')}return}
+  const C=G.cur;if(!C)return;G.cur=null;const c=$('#cur');
+  const lastP=C.pts[C.pts.length-1],to=C.inside||hit(lastP,10);
+  if(C.bad)return fail(C.bad);
+  if(!to||to===C.from){c.setAttribute('d','');return}
+  if(linkOf(to)){c.setAttribute('d','');toast(to.name.charAt(0).toUpperCase()+to.name.slice(1)+' est déjà relié');return}
+  if(to.pair!==C.from.pair)return fail(`${C.from.e} ${C.from.name} et ${to.e} ${to.name} ne vont pas ensemble`,[C.from,to]);
+  const fin={x:to.x,y:to.y};if(crossesLinks(lastP,fin))return fail('Les traits ne doivent pas se croiser !');
+  C.pts.push(fin);G.links.push({a:C.from,b:to,pts:C.pts,c:COLORS[C.from.pair%COLORS.length]});
+  c.setAttribute('d','');drawLinks();beep(true);
+  if(G.links.length===G.lv.n)setTimeout(win,350)}
+svg.addEventListener('pointerup',end);
+svg.addEventListener('pointercancel',()=>{if(G){G.cur=null;G.tap=null;$('#cur').setAttribute('d','')}});
+
+$('#hintb').addEventListener('click',()=>{if(!G||G.phase!=='play')return;const free=G.lv.objs.filter(o=>!linkOf(o));if(!free.length)return;
+  const a=free[0],b=free.find(o=>o!==a&&o.pair===a.pair);
+  if(!b){const l=G.links.find(x=>x.a.pair!==x.b.pair);if(l){G.links=G.links.filter(x=>x!==l);drawLinks()}return}
+  G.errors++;stars();toast(`Indice : ${a.e} ${a.name} va avec ${b.e} ${b.name}`);
+  if(isMem(G.L))peek([a,b],2600);
+  for(const o of [a,b]){const g=document.getElementById('o'+o.id);g.classList.remove('hint');void g.getBBox();g.classList.add('hint');setTimeout(()=>g.classList.remove('hint'),2600)}});
+$('#clear').addEventListener('click',()=>{if(!G)return;G.links=[];drawLinks();toast('Plateau effacé')});
+$('#back').addEventListener('click',()=>{location.hash='niveaux'});
+
+/* ---------- victoire ---------- */
+function win(){const s=curStars(),L=G.L;const was=best(L);if(s>was){P.stars[L]=s;save()}
+  $('#wt').textContent=s===3?'Parfait !':s===2?'Bravo !':'Réussi !';
+  $('#wst').innerHTML=[1,2,3].map(i=>i<=s?`<span style="animation-delay:${.15*i}s">★</span>`:'<i>★</i>').join('');
+  $('#wmsg').textContent=s===3?'Aucune erreur, champion !':G.errors+' erreur'+(G.errors>1?'s':'')+(s<3?' — rejoue pour gagner 3 étoiles':'');
+  $('#wnext').hidden=L>=NL;$('#win').classList.add('on');beep(true);setTimeout(()=>beep(true),220);
+  if(L===NW)$('#wmsg').textContent+=' Le Monde 2 · Mémoire est débloqué : les objets vont se cacher !';
+  if(L>=NL)$('#wmsg').textContent+=' Tu as terminé tous les niveaux !'}
+function hideWin(){$('#win').classList.remove('on')}
+$('#wnext').addEventListener('click',()=>{location.hash='n'+(G.L+1)});
+$('#wagain').addEventListener('click',()=>{start(G.L)});
+$('#wlist').addEventListener('click',()=>{location.hash='niveaux'});
+
+/* ---------- navigation ---------- */
+function route(){const m=location.hash.match(/^#n(\d+)$/),L=m?+m[1]:0;
+  hideWin();
+  if(L>=1&&L<=NL&&unlocked(L)){$('#home').classList.remove('on');$('#game').classList.add('on');start(L)}
+  else{G=null;clearInterval(lookT);$('#game').classList.remove('on');$('#home').classList.add('on');renderHome()}}
+addEventListener('hashchange',route);
+route();
+/* hors connexion : garde le jeu en mémoire sur le téléphone */
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!window.Capacitor){navigator.serviceWorker.register('duos-sw.js').catch(()=>{})}
+/* animation d'ouverture : disparaît seule, ou au toucher */
+{const it=$('#intro');let gone=false;
+  const go=()=>{if(gone)return;gone=true;it.classList.add('out');setTimeout(()=>it.remove(),550)};
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  setTimeout(go,reduce?900:3600);it.addEventListener('pointerdown',go)}
+}
+</script>
+</body>
+</html>

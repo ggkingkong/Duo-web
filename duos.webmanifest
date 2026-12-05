@@ -1,0 +1,16 @@
+{
+  "name": "Duos",
+  "short_name": "Duos",
+  "description": "Un jeu inventé par Gilles Garnier",
+  "lang": "fr",
+  "start_url": "jouer.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#2b7de9",
+  "theme_color": "#2b7de9",
+  "icons": [
+    {"src": "duos-icone-180.png", "sizes": "180x180", "type": "image/png"},
+    {"src": "duos-icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
